@@ -1,0 +1,91 @@
+/**
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { createDefaultWebGpuDevice } from '@litertjs/utils';
+// Placeholder for internal dependency on trusted resource url
+import { getGlobalLiteRtLm, hasGlobalLiteRtLm } from './global_litertlm.js';
+let pendingDefaultWebGpuDeviceOptions;
+/**
+ * Set up the default WebGPU device for the LiteRT LM Wasm module.
+ *
+ * Engines call this automatically. If LiteRT-LM is already loaded (via
+ * `loadLiteRtLm()` or `Engine.create()`), this creates the default WebGPU
+ * device immediately (later calls do nothing once the device exists). If called
+ * before LiteRT-LM is loaded, `options` are saved and applied when LiteRT-LM
+ * creates its default WebGPU device without triggering Wasm loading. You can
+ * also pass `identifyGpuWithWebGl` directly on `EngineSettings`,
+ * `EmbeddingEngineSettings`, or `LoadLiteRtLmOptions`.
+ */
+export async function setupDefaultWebGpuDevice(options) {
+    if (hasGlobalLiteRtLm()) {
+        await getGlobalLiteRtLm().setupDefaultWebGpuDevice(options);
+        return;
+    }
+    if (options?.identifyGpuWithWebGl !== undefined) {
+        pendingDefaultWebGpuDeviceOptions = {
+            ...pendingDefaultWebGpuDeviceOptions,
+            identifyGpuWithWebGl: options.identifyGpuWithWebGl,
+        };
+    }
+}
+/**
+ * Run LiteRt LM models in the browser.
+ */
+export class LiteRtLm {
+    liteRtLmWasm;
+    static DEFAULT_WASM_PATH = 'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/wasm';
+    defaultWebGpuDeviceOptions;
+    constructor(wasmModule) {
+        this.liteRtLmWasm = wasmModule;
+        this.liteRtLmWasm.setupLogging();
+        this.defaultWebGpuDeviceOptions = { ...pendingDefaultWebGpuDeviceOptions };
+        pendingDefaultWebGpuDeviceOptions = undefined;
+    }
+    /**
+     * Sets default `WebGpuDeviceOptions` applied when `setupDefaultWebGpuDevice`
+     * is called without an explicit override.
+     */
+    setDefaultWebGpuDeviceOptions(options) {
+        if (options.identifyGpuWithWebGl !== undefined) {
+            this.defaultWebGpuDeviceOptions = {
+                ...this.defaultWebGpuDeviceOptions,
+                identifyGpuWithWebGl: options.identifyGpuWithWebGl,
+            };
+        }
+    }
+    /**
+     * Clears any pending options saved before Wasm loaded. Internal use only.
+     */
+    static _clearPendingWebGpuDeviceOptions() {
+        pendingDefaultWebGpuDeviceOptions = undefined;
+    }
+    async setupDefaultWebGpuDevice(options = {}) {
+        if (this.liteRtLmWasm.preinitializedWebGPUDevice) {
+            return;
+        }
+        const resolvedOptions = {
+            ...this.defaultWebGpuDeviceOptions,
+            ...(options.identifyGpuWithWebGl !== undefined ?
+                { identifyGpuWithWebGl: options.identifyGpuWithWebGl } :
+                {}),
+        };
+        this.liteRtLmWasm.preinitializedWebGPUDevice =
+            await createDefaultWebGpuDevice(resolvedOptions);
+    }
+    delete() {
+        // no op for now.
+    }
+}
+//# sourceMappingURL=litertlm_web.js.map

@@ -1,0 +1,15 @@
+{
+  "name": "Booklet Reader (test)",
+  "short_name": "Booklet Reader",
+  "description": "Test app: reads a photo of a handwritten page on the device itself, with no internet.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5FAFA",
+  "theme_color": "#0F766E",
+  "icons": [
+    {"src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
